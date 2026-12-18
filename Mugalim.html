@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мұғалім тақтасы — Ақпараттық қауіпсіздік</title>
+<style>
+  :root { --bg: #f4f6fb; --card: #fff; --text: #161b2e; --muted: #5c667a; --primary: #2457e6; --soft: #eaf0ff; --border: #dce2f0; --ok: #147a4c; --ok-bg: #e6f6ee; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 20px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+  .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+  input { padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; font: inherit; }
+  .btn { border: 1px solid var(--border); background: #fff; padding: 8px 13px; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; }
+  .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn.soft { background: var(--soft); color: var(--primary); border-color: #c5d4ff; }
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--ok-bg); color: var(--ok); font-weight: 700; font-size: 12.5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { border: 1px solid var(--border); padding: 10px; text-align: left; }
+  th { background: #f4f7fc; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+  .t-card { border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: #fcfdff; }
+  .t-frame { width: 100%; height: 300px; border: 1px solid var(--border); border-radius: 8px; background: #fff; margin-top: 8px; }
+  .modal { position: fixed; inset: 0; background: rgba(15,20,40,.75); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  .modal.hidden { display: none; }
+  .modal-box { width: 100%; max-width: 1180px; height: 88vh; background: #fff; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; }
+  .modal-head { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .modal-frame { flex: 1; width: 100%; border: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="row" style="justify-content:space-between;">
+      <div>
+        <h1 style="margin:0;font-size:22px;">Мұғалім тақтасы — Онлайн бақылау (10 балл)</h1>
+        <p style="margin:4px 0 0;color:var(--muted);font-size:14px;">Оқушылар QR арқылы кіріп жіберген жауаптар мен балдар осында көрінеді.</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="renderAll()">Жаңарту</button>
+        <button class="btn" onclick="clearBoard()">Тазалау</button>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:16px;">
+      <div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:8px;">
+        <img id="qrImg" width="150" height="150" alt="QR">
+      </div>
+      <div style="flex:1;min-width:260px;">
+        <label><b>student.html сілтемесі:</b></label>
+        <input id="studentUrl" style="width:100%;margin:6px 0 10px;" placeholder="https://sizdin-sayt.netlify.app/student.html">
+        <div class="row" style="gap:8px;">
+          <label><b>Бөлме коды:</b></label>
+          <input id="roomInput" value="INF11-A" style="width:150px;">
+          <button class="btn primary" onclick="connectRoom()">QR жаңарту және қосылу</button>
+        </div>
+        <div id="statusText" style="margin-top:8px;font-size:13px;color:var(--muted);">Күтуде...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+      <h3 style="margin:0;">Оқушылардың нәтижесі</h3>
+      <span id="countBadge" class="badge">0 оқушы</span>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Уақыты</th>
+            <th>Оқушы</th>
+            <th>Үй жұмысы (2)</th>
+            <th>1-тапсырма (4)</th>
+            <th>2-тапсырма (4)</th>
+            <th>Жиынтық</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">Оқушылардың ойын-тренажерлері</h3>
+    <div id="gamesGrid" class="grid"></div>
+  </div>
+</div>
+
+<div id="modal" class="modal hidden" onclick="if(event.target.id==='modal')closeModal()">
+  <div class="modal-box">
+    <div class="modal-head">
+      <b id="modalTitle"></b>
+      <button class="btn" onclick="closeModal()">Жабу</button>
+    </div>
+    <iframe id="modalFrame" class="modal-frame" sandbox="allow-scripts allow-forms allow-same-origin"></iframe>
+  </div>
+</div>
+
+<script>
+let bc = null, es = null;
+const seen = new Set();
+
+function roomKey() {
+  return 'inf11_full_sync_' + encodeURIComponent((document.getElementById('roomInput').value || 'INF11-A').trim());
+}
+
+function getRecords() {
+  try { return JSON.parse(localStorage.getItem(roomKey() + '_rows') || '[]'); } catch { return []; }
+}
+
+function saveRecord(row) {
+  const k = roomKey() + '_rows';
+  const rows = getRecords();
+  const idx = rows.findIndex(x => x.studentKey === row.studentKey);
+  if (idx >= 0) rows[idx] = { ...rows[idx], ...row };
+  else rows.push(row);
+  localStorage.setItem(k, JSON.stringify(rows));
+}
+
+function updateQr() {
+  const base = document.getElementById('studentUrl').value.trim() || (location.origin + location.pathname.replace('teacher.html', 'student.html'));
+  const room = encodeURIComponent((document.getElementById('roomInput').value || 'INF11-A').trim());
+  const url = `${base}${base.includes('?') ? '&' : '?'}room=${room}`;
+  document.getElementById('qrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=' + encodeURIComponent(url);
+}
+
+function renderAll() {
+  const rows = getRecords();
+  document.getElementById('countBadge').textContent = `${rows.length} оқушы`;
+  const tbody = document.getElementById('tbody');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);">Әзірге жауап түскен жоқ.</td></tr>';
+  } else {
+    tbody.innerHTML = rows.map(r => {
+      const total = (r.hwScore ?? 0) + (r.t1Score ?? 0) + (r.t2Score ?? 0);
+      return `<tr>
+        <td>${esc(r.time || '')}</td>
+        <td><b>${esc(r.name)}</b> <span style="color:var(--muted);font-size:12px;">(${esc(r.cls)})</span></td>
+        <td>${r.hwScore == null ? '—' : esc(r.hwSummary)}</td>
+        <td>${r.t1Score == null ? '—' : esc(r.t1Summary)}</td>
+        <td>${r.t2Score == null ? '—' : esc(r.t2Summary)}</td>
+        <td><span class="badge">${total} / 10</span></td>
+      </tr>`;
+    }).join('');
+  }
+
+  const grid = document.getElementById('gamesGrid');
+  const games = rows.filter(r => (r.trainerCode || '').trim());
+  grid.innerHTML = games.length ? '' : '<p style="color:var(--muted);">Әзірге ойын жіберілмеген.</p>';
+  games.forEach(r => {
+    const card = document.createElement('div');
+    card.className = 't-card';
+    card.innerHTML = `<div class="row" style="justify-content:space-between;"><b>${esc(r.name)}</b><button class="btn soft" onclick="openGame('${esc(r.studentKey)}')">Үлкейтіп талқылау</button></div>`;
+    const iframe = document.createElement('iframe');
+    iframe.className = 't-frame';
+    iframe.sandbox = 'allow-scripts allow-forms allow-same-origin';
+    iframe.srcdoc = buildEmbed(r.trainerCode);
+    card.appendChild(iframe);
+    grid.appendChild(card);
+  });
+}
+
+function buildEmbed(raw) {
+  const t = (raw || '').trim();
+  if (/^https?:\/\//i.test(t)) return `<p style="font-family:sans-serif;padding:14px;"><a href="${esc(t)}" target="_blank">${esc(t)}</a></p>`;
+  return /<html|<!doctype|<body/i.test(t) ? t : `<pre style="padding:12px;white-space:pre-wrap;">${esc(t)}</pre>`;
+}
+
+function openGame(key) {
+  const r = getRecords().find(x => x.studentKey === key);
+  if (!r) return;
+  document.getElementById('modalTitle').textContent = `${r.name} — ${r.t2Summary || 'Ойын'}`;
+  document.getElementById('modalFrame').srcdoc = buildEmbed(r.trainerCode);
+  document.getElementById('modal').classList.remove('hidden');
+}
+function closeModal() { document.getElementById('modal').classList.add('hidden'); document.getElementById('modalFrame').srcdoc = ''; }
+
+function connectRoom() {
+  updateQr();
+  renderAll();
+  const key = roomKey();
+  if (bc) bc.close();
+  if (es) es.close();
+
+  if ('BroadcastChannel' in window) {
+    bc = new BroadcastChannel(key);
+    bc.onmessage = (ev) => { if (ev.data?.studentKey) { saveRecord(ev.data); renderAll(); } };
+  }
+  try {
+    es = new EventSource(`https://ntfy.sh/${key}/sse`);
+    es.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        const row = JSON.parse(msg.message);
+        if (row?.id && !seen.has(row.id)) { seen.add(row.id); saveRecord(row); renderAll(); }
+      } catch {}
+    };
+    document.getElementById('statusText').textContent = `Қосылды • Бөлме: ${document.getElementById('roomInput').value}`;
+  } catch {
+    document.getElementById('statusText').textContent = `Жергілікті режим`;
+  }
+}
+
+function clearBoard() {
+  if (!confirm('Тақтаны тазалайсыз ба?')) return;
+  localStorage.removeItem(roomKey() + '_rows');
+  renderAll();
+}
+function esc(s) { return String(s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'); }
+
+connectRoom();
+</script>
+</body>
+</html>

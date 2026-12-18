@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ақпараттық қауіпсіздік — Оқушы парағы (10 балл)</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --card: #ffffff; --text: #161b2e; --muted: #5c667a;
+    --primary: #2457e6; --soft: #eaf0ff; --border: #dce2f0;
+    --ok: #147a4c; --ok-bg: #e6f6ee; --warn: #9a5b00; --warn-bg: #fff4e0;
+    --err: #b42318; --err-bg: #fdeceb;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+  .topbar { background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 18px; position: sticky; top: 0; z-index: 10; }
+  .topbar-inner { max-width: 980px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
+  .score-pill { background: var(--ok-bg); color: var(--ok); border: 1px solid #b7e4cc; padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 15px; }
+  .container { max-width: 980px; margin: 0 auto; padding: 18px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+  .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--soft); color: var(--primary); }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); }
+  .timer-box { display: inline-flex; align-items: center; gap: 8px; background: var(--warn-bg); color: var(--warn); border: 1px solid #f2d49b; padding: 5px 11px; border-radius: 10px; font-weight: 700; font-size: 13px; }
+  .crit-box { background: #f9fbff; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin: 10px 0; font-size: 13.5px; }
+  .crit-box ul { margin: 6px 0 0; padding-left: 20px; }
+  .q-block { border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-top: 12px; background: #fcfdff; }
+  .q-title { font-weight: 700; margin-bottom: 8px; }
+  .opt { display: flex; gap: 8px; padding: 8px 10px; border-radius: 8px; cursor: pointer; margin-bottom: 4px; }
+  .opt:hover { background: var(--soft); }
+  input[type="text"], textarea, select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font: inherit; background: #fff; }
+  textarea.code-area { min-height: 150px; font-family: ui-monospace, monospace; font-size: 12.5px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .chain-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 10px; }
+  .btn { border: 1px solid var(--border); background: #fff; color: var(--text); padding: 9px 14px; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; }
+  .btn.sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn.soft { background: var(--soft); border-color: #c5d4ff; color: var(--primary); }
+  .prompt-card { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-top: 10px; background: #fcfdff; }
+  .prompt-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .prompt-box { background: #141927; color: #eef2ff; padding: 12px; border-radius: 10px; font-size: 12.5px; white-space: pre-wrap; margin-top: 8px; }
+  .status-box { margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-weight: 700; font-size: 14px; display: none; }
+  .status-box.ok { display: block; background: var(--ok-bg); color: var(--ok); }
+  .status-box.err { display: block; background: var(--err-bg); color: var(--err); }
+  .report { margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: #f8faff; font-size: 13.5px; display: none; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-inner">
+    <div>
+      <b>Ақпараттық қауіпсіздік — Жұмыс парағы</b>
+      <div style="font-size:12.5px;color:var(--muted);">11-сынып • Үй жұмысы (2) + 1-тапсырма (4) + 2-тапсырма (4)</div>
+    </div>
+    <div id="totalScorePill" class="score-pill">Жиынтық: 0 / 10 балл</div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="card">
+    <div class="grid-3">
+      <div>
+        <label><b>Оқушының аты-жөні:</b></label>
+        <input id="studentName" type="text" placeholder="Мысалы: Аружан С." oninput="saveDraft()">
+      </div>
+      <div>
+        <label><b>Сынып:</b></label>
+        <input id="studentClass" type="text" value="11-сынып" oninput="saveDraft()">
+      </div>
+      <div>
+        <label><b>Бөлме коды:</b></label>
+        <input id="roomCode" type="text" value="INF11-A" oninput="saveDraft()">
+      </div>
+    </div>
+    <div id="syncNote" style="margin-top:8px;font-size:12.5px;color:var(--muted);">Байланыс дайын</div>
+  </div>
+
+  <!-- ҮЙ ЖҰМЫСЫ -->
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <span class="badge">Үй жұмысы • 2 балл</span>
+        <h2 style="margin:6px 0 0;">Ситуациялық талдау</h2>
+      </div>
+      <div class="timer-box">
+        <span id="hwTimer">04:00</span>
+        <button class="btn soft sm" onclick="startTimer('hw', 240, 'hwTimer')">Бастау</button>
+      </div>
+    </div>
+    <div class="crit-box">
+      <b>Дескрипторлар (әрқайсысы 1 балл):</b>
+      <ul>
+        <li>Ситуациялық сұрақтарға сәйкес қорғау шараларын дұрыс таңдайды (1 балл);</li>
+        <li>Қауіпсіздік ережесін негіздеп, жауапты уақытында жібереді (1 балл).</li>
+      </ul>
+    </div>
+    <div class="q-block">
+      <div class="q-title">1. Құпиясөзін ұмытып қалдыңыз, аккаунтқа кіре алмадыңыз. Не істейсіз?</div>
+      <label class="opt"><input type="radio" name="hw1" value="opt1" onchange="saveDraft()"> Құпиясөзді қалпына келтіру, құпиясөзді қауіпсіз сақтау.</label>
+      <label class="opt"><input type="radio" name="hw1" value="opt2" onchange="saveDraft()"> Жаңа аккаунт ашып, құпиясөзді жариялау.</label>
+      <label class="opt"><input type="radio" name="hw1" value="opt3" onchange="saveDraft()"> Бөгде адамнан бұзып кіруді сұрау.</label>
+    </div>
+    <div class="q-block">
+      <div class="q-title">2. Банк қызметкерімін деп хабарласып, SMS-код сұрады. Айтасыз ба?</div>
+      <label class="opt"><input type="radio" name="hw2" value="opt1" onchange="saveDraft()"> Иә, бірден айтамын.</label>
+      <label class="opt"><input type="radio" name="hw2" value="opt2" onchange="saveDraft()"> SMS-кодты ешкімге жібермеу, екі факторлы аутентификация.</label>
+      <label class="opt"><input type="radio" name="hw2" value="opt3" onchange="saveDraft()"> Кодтың жартысын жіберемін.</label>
+    </div>
+    <div class="q-block">
+      <div class="q-title">3. Белгісіз сайттан жүктелген файл вирусты болып, құжаттар бүлінді.</div>
+      <label class="opt"><input type="radio" name="hw3" value="opt1" onchange="saveDraft()"> Антивирус, белгісіз файлдарды ашпау, резервтік көшірме.</label>
+      <label class="opt"><input type="radio" name="hw3" value="opt2" onchange="saveDraft()"> Басқа компьютерлерге тарату.</label>
+      <label class="opt"><input type="radio" name="hw3" value="opt3" onchange="saveDraft()"> Антивирусты өшіріп, қайта қосу.</label>
+    </div>
+    <div style="margin-top:12px;">
+      <button class="btn primary" onclick="submitHomework()">Үй жұмысын жіберу</button>
+      <div id="hwStatus" class="status-box"></div>
+    </div>
+  </div>
+
+  <!-- 1-ТАПСЫРМА -->
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <span class="badge">1-тапсырма • 4 балл</span>
+        <h2 style="margin:6px 0 0;">Face ID кейсі: қауіпсіздік тізбегін тексер</h2>
+      </div>
+      <div class="timer-box">
+        <span id="t1Timer">08:00</span>
+        <button class="btn soft sm" onclick="startTimer('t1', 480, 't1Timer')">Бастау</button>
+      </div>
+    </div>
+    <div class="crit-box">
+      <b>Дескрипторлар:</b> 1, 2, 3 және 4-кейс бойынша оқиға тізбегін, қауіпті және бұзылған принципті дұрыс анықтайды (әр кейс — 1 балл).
+    </div>
+    <div class="card-head">
+      <span class="badge ok" id="caseIndicator">Кейс 1 / 4</span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn sm" onclick="prevCase()">← Алдыңғы</button>
+        <button class="btn sm" onclick="nextCase()">Келесі →</button>
+      </div>
+    </div>
+    <div class="q-block">
+      <div id="caseScenario" style="font-weight:700;"></div>
+      <div class="chain-grid">
+        <div><label><b>1. Не болды?</b></label><select id="c_what" onchange="saveCaseDraft()"></select></div>
+        <div><label><b>2. Қандай қауіп?</b></label><select id="c_threat" onchange="saveCaseDraft()"></select></div>
+        <div>
+          <label><b>3. Қай принцип бұзылды?</b></label>
+          <select id="c_principle" onchange="saveCaseDraft()">
+            <option value="">— Таңдаңыз —</option>
+            <option value="Құпиялылық">Құпиялылық</option>
+            <option value="Тұтастық">Тұтастық</option>
+            <option value="Қолжетімділік">Қолжетімділік</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:12px;">
+      <button class="btn primary" onclick="submitTask1()">1-тапсырманы жіберу</button>
+      <div id="t1Status" class="status-box"></div>
+    </div>
+  </div>
+
+  <!-- 2-ТАПСЫРМА -->
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <span class="badge">2-тапсырма • 4 балл</span>
+        <h2 style="margin:6px 0 0;">Claude AI арқылы «Фишинг пен онлайн алаяқтықтан қорғану» ойын-тренажері</h2>
+      </div>
+      <div class="timer-box">
+        <span id="t2Timer">10:00</span>
+        <button class="btn soft sm" onclick="startTimer('t2', 600, 't2Timer')">Бастау</button>
+      </div>
+    </div>
+    <div class="crit-box">
+      <b>Дескрипторлар (әрқайсысы 1 балл):</b>
+      <ul>
+        <li>3 принцип (Құпиялылық, Тұтастық, Қолжетімділік) бойынша 3 бекет/нысан/портал бар;</li>
+        <li>Әр бөлімде жағдай, 3 жауап нұсқасы және қорғаныс ережесі қамтылған;</li>
+        <li>«Жауапты бекіту» құлыптайды, кері байланыс, ұпай және «Қайта ойнау» бар;</li>
+        <li>Қазақ тілінде бір HTML файл, жеке деректерсіз.</li>
+      </ul>
+    </div>
+
+    <div class="prompt-card">
+      <div class="prompt-head">
+        <b>1-нұсқа: 2D «Қауіпсіздік лабиринті» (промт)</b>
+        <button class="btn soft sm" onclick="copyPrompt('p1', this)">Көшіру</button>
+      </div>
+      <div id="p1" class="prompt-box">Мен 11-сынып оқушысымын. Ақпараттық қауіпсіздіктің үш принципі (Құпиялылық, Тұтастық, Қолжетімділік) бойынша қазақ тілінде бір ғана .html файлдан тұратын 2D лабиринт ойынын жасап бер. 3 бекетте жағдай, 3 жауап нұсқасы, қорғаныс ережесі, «Жауапты бекіту» (құлыптау), түсіндірме, ұпай және «Қайта ойнау» болсын. Жеке деректерсіз.</div>
+    </div>
+
+    <div class="prompt-card">
+      <div class="prompt-head">
+        <b>2-нұсқа: 2D «Бөлмеден шығу» квест-ойыны (промт)</b>
+        <button class="btn soft sm" onclick="copyPrompt('p2', this)">Көшіру</button>
+      </div>
+      <div id="p2" class="prompt-box">Мен 11-сынып оқушысымын. Құпиялылық (компьютер), Тұтастық (сейф), Қолжетімділік (сервер) нысандары бар қазақ тіліндегі бір HTML файлдан тұратын квест-ойын жаса. Жауап бекітілген соң құлыпталсын, түсіндірме, ұпай және «Қайта ойнау» болсын. Жеке деректерсіз.</div>
+    </div>
+
+    <div class="prompt-card">
+      <div class="prompt-head">
+        <b>3-нұсқа: 3D «Кибер-дәліз» ойыны (промт)</b>
+        <button class="btn soft sm" onclick="copyPrompt('p3', this)">Көшіру</button>
+      </div>
+      <div id="p3" class="prompt-box">Мен 11-сынып оқушысымын. HTML5 Canvas/WebGL арқылы 3 порталы бар қазақ тіліндегі бір HTML файлдан тұратын 3D дәліз ойынын жаса. Жауап бекітілген соң құлыпталсын, түсіндірме, ұпай және «Қайта ойнау» болсын. Жеке деректерсіз.</div>
+    </div>
+
+    <div class="q-block">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+        <label class="btn soft sm" for="fileInput" style="margin:0;">.html файлды жүктеу</label>
+        <input id="fileInput" type="file" accept=".html,.htm,.txt" class="hidden" onchange="loadFile(event)">
+        <span id="fileName" style="font-size:13px;color:var(--muted);">Файл таңдалмаған</span>
+      </div>
+      <textarea id="trainerCode" class="code-area" placeholder="HTML кодын немесе сілтемені (https://...) қойыңыз..." oninput="saveDraft()"></textarea>
+      <div style="margin-top:10px;">
+        <button class="btn primary" onclick="submitTask2()">Тексеруге жіберу</button>
+      </div>
+      <div id="t2Status" class="status-box"></div>
+      <div id="t2Report" class="report"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const HW_CORRECT = { hw1: 'opt1', hw2: 'opt2', hw3: 'opt1' };
+const CASES = [
+  { scenario: '1-кейс: Бөгде бағдарлама бет үлгісін сыртқы желіге ашық жіберді.', what: ['Бет үлгісі сыртқы желіге ашық жіберілді', 'Батарея таусылды', 'Тіл өзгерді'], okWhat: 'Бет үлгісі сыртқы желіге ашық жіберілді', threat: ['Биометриялық деректің ұсталуы', 'Жад толуы', 'Жарық төмендеуі'], okThreat: 'Биометриялық деректің ұсталуы', principle: 'Құпиялылық' },
+  { scenario: '2-кейс: Биометриялық үлгі файлына рұқсатсыз өзгеріс енгізілді.', what: ['Файл рұқсатсыз өзгертілді', 'Интернет үзілді', 'Дыбыс өшті'], okWhat: 'Файл рұқсатсыз өзгертілді', threat: ['Деректердің бұрмалануы', 'Баяу жүктелу', 'Уақыт ауысуы'], okThreat: 'Деректердің бұрмалануы', principle: 'Тұтастық' },
+  { scenario: '3-кейс: Face ID иесін танымай, шұғыл хабарламаға кіре алмады.', what: ['Шұғыл хабарламаға кіре алмады', 'Хаттар жарияланды', 'Мәтін өшті'], okWhat: 'Шұғыл хабарламаға кіре алмады', threat: ['Қолжетімділіктің шектелуі', 'Вирус жұғуы', 'Шифрлану'], okThreat: 'Қолжетімділіктің шектелуі', principle: 'Қолжетімділік' },
+  { scenario: '4-кейс: Бөгде адам телефонды ашып, жеке чаттарды оқыды.', what: ['Бөгде адам чаттарды оқыды', 'Камера сынды', 'Жаңарту сәтсіз'], okWhat: 'Бөгде адам чаттарды оқыды', threat: ['Жеке ақпаратқа рұқсатсыз қол жеткізу', 'Жад форматталуы', 'Оператор ауысуы'], okThreat: 'Жеке ақпаратқа рұқсатсыз қол жеткізу', principle: 'Құпиялылық' }
+];
+const DRAFT_KEY = 'inf11_student_draft_v1';
+let caseIdx = 0, timers = {};
+
+const p = new URLSearchParams(location.search);
+if (p.get('room')) document.getElementById('roomCode').value = p.get('room');
+
+function roomKey() {
+  return 'inf11_full_sync_' + encodeURIComponent((document.getElementById('roomCode').value || 'INF11-A').trim());
+}
+
+function getDraft() {
+  try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}'); } catch { return {}; }
+}
+
+function saveCaseDraft() {
+  const d = getDraft();
+  d.cases = d.cases || {};
+  d.cases[caseIdx] = {
+    what: document.getElementById('c_what').value,
+    threat: document.getElementById('c_threat').value,
+    principle: document.getElementById('c_principle').value
+  };
+  localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+}
+
+function saveDraft() {
+  const d = getDraft();
+  d.name = document.getElementById('studentName').value;
+  d.cls = document.getElementById('studentClass').value;
+  d.room = document.getElementById('roomCode').value;
+  d.hw1 = document.querySelector('input[name="hw1"]:checked')?.value || '';
+  d.hw2 = document.querySelector('input[name="hw2"]:checked')?.value || '';
+  d.hw3 = document.querySelector('input[name="hw3"]:checked')?.value || '';
+  d.trainerCode = document.getElementById('trainerCode').value;
+  saveCaseDraft();
+  localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+}
+
+function loadDraft() {
+  const d = getDraft();
+  if (d.name) document.getElementById('studentName').value = d.name;
+  if (d.cls) document.getElementById('studentClass').value = d.cls;
+  if (d.room && !p.get('room')) document.getElementById('roomCode').value = d.room;
+  ['hw1','hw2','hw3'].forEach(k => {
+    if (d[k]) {
+      const el = document.querySelector(`input[name="${k}"][value="${d[k]}"]`);
+      if (el) el.checked = true;
+    }
+  });
+  if (d.trainerCode) document.getElementById('trainerCode').value = d.trainerCode;
+}
+
+function renderCase() {
+  const c = CASES[caseIdx];
+  document.getElementById('caseIndicator').textContent = `Кейс ${caseIdx + 1} / 4`;
+  document.getElementById('caseScenario').textContent = c.scenario;
+  const fill = (id, arr, ph) => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = `<option value="">${ph}</option>` + arr.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  };
+  fill('c_what', c.what, '— Таңдаңыз —');
+  fill('c_threat', c.threat, '— Таңдаңыз —');
+  const item = (getDraft().cases || {})[caseIdx] || {};
+  document.getElementById('c_what').value = item.what || '';
+  document.getElementById('c_threat').value = item.threat || '';
+  document.getElementById('c_principle').value = item.principle || '';
+}
+
+function prevCase() { saveCaseDraft(); caseIdx = (caseIdx + 3) % 4; renderCase(); }
+function nextCase() { saveCaseDraft(); caseIdx = (caseIdx + 1) % 4; renderCase(); }
+
+function startTimer(key, sec, id) {
+  if (timers[key]) clearInterval(timers[key]);
+  let left = sec;
+  const el = document.getElementById(id);
+  const tick = () => {
+    el.textContent = `${String(Math.floor(left/60)).padStart(2,'0')}:${String(left%60).padStart(2,'0')}`;
+    if (left-- <= 0) clearInterval(timers[key]);
+  };
+  tick();
+  timers[key] = setInterval(tick, 1000);
+}
+
+function loadFile(ev) {
+  const f = ev.target.files?.[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    document.getElementById('trainerCode').value = String(r.result || '');
+    document.getElementById('fileName').textContent = f.name;
+    saveDraft();
+  };
+  r.readAsText(f, 'utf-8');
+}
+
+function updateTotalPill() {
+  const d = getDraft();
+  const total = (d.hwScore ?? 0) + (d.t1Score ?? 0) + (d.t2Score ?? 0);
+  document.getElementById('totalScorePill').textContent = `Жиынтық: ${total} / 10 балл`;
+}
+
+async function syncToTeacher(patch) {
+  const name = document.getElementById('studentName').value.trim();
+  const cls = document.getElementById('studentClass').value.trim() || '11-сынып';
+  const room = (document.getElementById('roomCode').value || 'INF11-A').trim();
+  const d = getDraft();
+  Object.assign(d, patch);
+  localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+  updateTotalPill();
+
+  const payload = {
+    id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    studentKey: `${name.toLowerCase()}__${cls.toLowerCase()}`,
+    name, cls, room,
+    hwScore: d.hwScore ?? null, hwSummary: d.hwSummary || '',
+    t1Score: d.t1Score ?? null, t1Summary: d.t1Summary || '',
+    t2Score: d.t2Score ?? null, t2Summary: d.t2Summary || '',
+    trainerCode: d.trainerCode || '',
+    time: new Date().toLocaleTimeString('kk-KZ', { hour: '2-digit', minute: '2-digit' })
+  };
+
+  const key = roomKey();
+  if ('BroadcastChannel' in window) {
+    const bc = new BroadcastChannel(key);
+    bc.postMessage(payload);
+    bc.close();
+  }
+  try {
+    await fetch(`https://ntfy.sh/${key}`, { method: 'POST', body: JSON.stringify(payload) });
+    document.getElementById('syncNote').textContent = `Мұғалім тақтасына жіберілді (${payload.time}) • Бөлме: ${room}`;
+  } catch {
+    document.getElementById('syncNote').textContent = `Жергілікті сақталды • Бөлме: ${room}`;
+  }
+}
+
+function showStatus(id, ok, text) {
+  const el = document.getElementById(id);
+  el.className = 'status-box ' + (ok ? 'ok' : 'err');
+  el.textContent = text;
+}
+
+function submitHomework() {
+  const name = document.getElementById('studentName').value.trim();
+  if (!name) return showStatus('hwStatus', false, 'Алдымен аты-жөніңізді жазыңыз.');
+  const v1 = document.querySelector('input[name="hw1"]:checked')?.value;
+  const v2 = document.querySelector('input[name="hw2"]:checked')?.value;
+  const v3 = document.querySelector('input[name="hw3"]:checked')?.value;
+  if (!v1 || !v2 || !v3) return showStatus('hwStatus', false, 'Барлық 3 сұраққа жауап беріңіз.');
+  const right = (v1===HW_CORRECT.hw1)+(v2===HW_CORRECT.hw2)+(v3===HW_CORRECT.hw3);
+  const score = right >= 2 ? (right === 3 ? 2 : 1) : 0;
+  const summary = `${score}/2 балл (${right}/3)`;
+  syncToTeacher({ hwScore: score, hwSummary: summary });
+  showStatus('hwStatus', true, `Үй жұмысы қабылданды: ${summary}`);
+}
+
+function submitTask1() {
+  saveCaseDraft();
+  const name = document.getElementById('studentName').value.trim();
+  if (!name) return showStatus('t1Status', false, 'Алдымен аты-жөніңізді жазыңыз.');
+  const items = getDraft().cases || {};
+  let score = 0;
+  CASES.forEach((c, i) => {
+    const it = items[i] || {};
+    if (it.what === c.okWhat && it.threat === c.okThreat && it.principle === c.principle) score++;
+  });
+  const summary = `${score}/4 балл`;
+  syncToTeacher({ t1Score: score, t1Summary: summary });
+  showStatus('t1Status', true, `1-тапсырма қабылданды: ${summary}`);
+}
+
+function submitTask2() {
+  const name = document.getElementById('studentName').value.trim();
+  if (!name) return showStatus('t2Status', false, 'Алдымен аты-жөніңізді жазыңыз.');
+  const code = document.getElementById('trainerCode').value.trim();
+  if (!code) return showStatus('t2Status', false, 'HTML кодын, файлды немесе сілтемені енгізіңіз.');
+  const lower = code.toLowerCase();
+  const isUrl = /^https?:\/\/\S+$/i.test(code);
+  const d1 = isUrl || (/құпиялылық/.test(lower) && /тұтастық/.test(lower) && /қолжетімділік/.test(lower)) ? 1 : 0;
+  const d2 = isUrl || /(қорғаныс|ереже|нұсқа|radio|button)/.test(lower) ? 1 : 0;
+  const d3 = isUrl || (/(бекіту|құлып|disabled)/.test(lower) && /(ұпай|балл)/.test(lower)) ? 1 : 0;
+  const d4 = !/(\+7|8\s?7\d{2}|иин|жсн)/.test(code) && (isUrl || code.length >= 80) ? 1 : 0;
+  const score = d1 + d2 + d3 + d4;
+  const summary = `${score}/4 балл (Д:${d1},${d2},${d3},${d4})`;
+  syncToTeacher({ t2Score: score, t2Summary: summary, trainerCode: code });
+  showStatus('t2Status', true, `2-тапсырма тексерілді: ${summary}`);
+  const rep = document.getElementById('t2Report');
+  rep.style.display = 'block';
+  rep.innerHTML = `Д1: ${d1}/1 • Д2: ${d2}/1 • Д3: ${d3}/1 • Д4: ${d4}/1`;
+}
+
+function copyPrompt(id, btn) {
+  navigator.clipboard?.writeText(document.getElementById(id).textContent);
+  const t = btn.textContent; btn.textContent = 'Көшірілді ✔';
+  setTimeout(() => btn.textContent = t, 1400);
+}
+function esc(s) { return String(s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'); }
+
+loadDraft();
+renderCase();
+updateTotalPill();
+</script>
+</body>
+</html>
